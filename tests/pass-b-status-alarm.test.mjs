@@ -48,4 +48,15 @@ check('VSD-075: a stage holding >= 25% of at least 10 outcomes is flagged in the
   const r = report(d); assert.match(r, /High hold rate .*cf-aaaa 50% of 12/); assert.doesNotMatch(r, /cf-bbbb/); rmSync(d, { recursive: true });
   const e = evidence({ commits: outs('cf-aaaa', 3, 4) }); assert.doesNotMatch(report(e), /High hold rate/, 'too few outcomes to judge'); rmSync(e, { recursive: true });
 });
+check('a deliberate pause is not a stall: OK in the alarm, "Paused on purpose" in the report (2026-11-24)', () => {
+  const d = evidence({ commits: [[90, 'reserve cf-1 w']], status: { holder: 'laptop-x', exit: 0, summary: 'ten complete; nightly routine left paused', updatedAt: ago(89) } });
+  assert.equal(alarm(d), 'OK');
+  assert.match(execFileSync('node', ['scripts/pass-b-status-report.mjs', '--evidence', d], { encoding: 'utf8' }), /Paused on purpose/); rmSync(d, { recursive: true });
+});
+check('a stall older than the log window is not a new stall at every check (2026-11-24)', () => {
+  const d = evidence({ commits: [[90, 'reserve cf-1 w']], status: { holder: 'routine-x', exit: 0, summary: 'done', updatedAt: ago(89) } });
+  // A zone where now is not the daily 09:00-10:59 reminder.
+  const h = new Date().getUTCHours(); writeFileSync(join(d, 'state', 'schedule.json'), JSON.stringify({ timeZone: h === 9 || h === 10 ? 'Asia/Tokyo' : 'UTC' }));
+  assert.match(alarm(d), /^STILL STUCK/); rmSync(d, { recursive: true });
+});
 console.log(`pass-b-status-alarm.test: ${n} checks passed`);

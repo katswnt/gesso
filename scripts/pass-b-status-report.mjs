@@ -38,6 +38,8 @@ try { const lines = readFileSync(join(EV, 'incoming', 'vision-ops', 'usage-obser
 
 // Plain-words verdict.
 const summary = String(status?.summary || '');
+// A deliberate pause: the last status (written by a person or a clean run) says so. The next run's status clears it.
+const paused = !lease && Number(status?.exit) === 0 && /nightly routine left paused/i.test(summary);
 let verdict;
 const lastActivity = log[0]?.at ? new Date(log[0].at) : null, quietMin = lastActivity ? (Date.now() - lastActivity) / 60000 : Infinity;
 if (lease && quietMin <= 60) verdict = `⏳ RUNNING NOW: a run holds the lock (since ${local(lease.acquiredAt)}); last activity ${Math.round(quietMin)} min ago.`;
@@ -45,6 +47,7 @@ else if (lease && /^(routine|schedule)-/.test(lease.holder) && !(status?.holder 
   verdict = `🔧 A run crashed (lock held since ${local(lease.acquiredAt)}, quiet ${Number.isFinite(quietMin) ? Math.round(quietMin) + ' min' : 'all period'}). The next firing recovers it automatically after 90 quiet minutes.`;
 else if (lease) verdict = `⚠️ STUCK: a run has held the lock since ${local(lease.acquiredAt)} with no activity for ${Number.isFinite(quietMin) ? Math.round(quietMin) + ' min' : 'this whole period'}. It stopped and needs review.`;
 else if (status?.exit && status.exit !== 0) verdict = `⚠️ STOPPED ON PURPOSE (${status.updatedAt ? local(status.updatedAt) : "?"}): ${summary.match(/FAIL-CLOSED: [^\n]*/)?.[0] || summary.slice(-160)}`;
+else if (paused && reserves === 0) verdict = `Paused on purpose since ${local(status.updatedAt)}. Nothing is wrong.`;
 else if (/call cap \d+ reached/.test(summary) && reserves === 0) verdict = '⚠️ IDLE: the call allowance is used up, so nothing ran.';
 else if (/pacing/.test(summary) && reserves === 0) verdict = 'Paused by usage pacing (the week is ahead of schedule). Nothing is wrong.';
 else if (/protected-hours/.test(summary) && reserves === 0) verdict = 'Outside the allowed hours; nothing ran. Nothing is wrong.';
@@ -56,12 +59,13 @@ else verdict = 'No activity in this period.';
 // then), or no calls for 6 h while nothing explains it (pacing, usage limit, allowance). Alerts at the first check
 // after the stall starts, then once a day (the 09:00–10:59 local check) until it is fixed.
 if (args.includes('--alarm')) {
+  const lastEver = re => { const t = execFileSync('git', ['-C', EV, 'log', '-1', `--grep=${re}`, '--format=%aI'], { encoding: 'utf8' }).trim(); return t ? Date.parse(t) : null; };
   const now = Date.now(), H = 3600000, lastAt = re => { const c = log.find(x => re.test(x.s)); return c ? Date.parse(c.at) : null; };
-  const lastPush = log[0] ? Date.parse(log[0].at) : 0, lastReserve = lastAt(/^reserve /);
+  const lastPush = log[0] ? Date.parse(log[0].at) : 0, lastReserve = lastAt(/^reserve /) ?? lastEver('^reserve '); // outside the window too, or an old stall looks new every check
   let since = null, why = null;
   if (lease && status?.holder === lease.holder && Number(status.exit) !== 0) { since = Date.parse(status.updatedAt); why = `stopped on purpose: ${summary.match(/FAIL-CLOSED: [^\n]*/)?.[0] || summary.slice(-160)}`; }
   else if (lease && now - lastPush > 4 * H) { since = lastPush + 4 * H; why = `lock held by ${lease.holder} with no activity since ${local(new Date(lastPush).toISOString())}`; }
-  else if (!lease && !/pacing|usage-limit|api-error|call cap/.test(summary) && now - (lastReserve || 0) > 6 * H) { since = (lastReserve || now - 6 * H) + 6 * H; why = `no calls since ${lastReserve ? local(new Date(lastReserve).toISOString()) : 'over ' + HOURS + ' h'}; last status: ${summary.slice(-120) || 'none'}`; }
+  else if (!lease && !paused && !/pacing|usage-limit|api-error|call cap/.test(summary) && now - (lastReserve || 0) > 6 * H) { since = (lastReserve || now - 6 * H) + 6 * H; why = `no calls since ${lastReserve ? local(new Date(lastReserve).toISOString()) : 'over ' + HOURS + ' h'}; last status: ${summary.slice(-120) || 'none'}`; }
   const hour = Number(new Date().toLocaleString('en-GB', { timeZone: TZ, hour: '2-digit', hourCycle: 'h23' }));
   if (!since) console.log('OK');
   else if (now - since <= 125 * 60000 || hour === 9 || hour === 10) console.log(`ALERT: Gesso pipeline stuck since ${local(new Date(since).toISOString())}: ${why}`);
