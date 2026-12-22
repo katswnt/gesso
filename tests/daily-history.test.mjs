@@ -1,5 +1,5 @@
 // Offline contract + integration tests for the decoupled daily-history ledger.
-// NEVER touches canonical data: every write happens in a disposable /private/tmp fixture whose large
+// NEVER touches canonical data: every write happens in a disposable fixture (system temp folder) whose large
 // read-only corpus files are SYMLINKED and whose two written files (daily-order.js, daily-history.js)
 // are real COPIES, so a writer can never reach the real repo through a link.
 //   node tests/daily-history.test.mjs
@@ -8,11 +8,14 @@
 //   FREEZE_SCRIPT=<abs path>          alternate freeze script (used for the old-code regression)
 //   CHECK_POOL_SCRIPT=<abs path>      alternate gate script
 import { mkdtempSync, mkdirSync, symlinkSync, copyFileSync, readdirSync, readFileSync,
-         writeFileSync, rmSync, existsSync, unlinkSync } from 'node:fs';
+         writeFileSync, rmSync, existsSync, unlinkSync, realpathSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { tmpdir } from 'node:os';
+
+const TMP = realpathSync(tmpdir());
 
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
 const MOD = process.env.DAILY_HISTORY_MODULE || join(REPO, 'scripts/lib/daily-history.mjs');
@@ -126,7 +129,7 @@ console.log('\nRECONCILIATION');
 
 // ---------------------------------------------------------------- fixtures
 function mkFixture({ order, history }) {
-  const dir = mkdtempSync('/private/tmp/gesso-dh-');
+  const dir = mkdtempSync(join(TMP, 'gesso-dh-'));
   mkdirSync(join(dir, 'data'));
   for (const f of readdirSync(join(REPO, 'data'))) {
     if (f === 'daily-order.js' || f === 'daily-history.js') continue;
@@ -233,7 +236,7 @@ console.log('\nMALFORMED SOURCES FAIL CLOSED (freeze / check-pool / CLI)');
     'missing byDate':   'window.ARTEFACTUM_X={"nope":1};\n',
   };
   const mkRaw = (orderRaw, histRaw) => {
-    const dir = mkdtempSync('/private/tmp/gesso-bad-');
+    const dir = mkdtempSync(join(TMP, 'gesso-bad-'));
     mkdirSync(join(dir, 'data'));
     for (const f of readdirSync(join(REPO, 'data'))) {
       if (f === 'daily-order.js' || f === 'daily-history.js') continue;

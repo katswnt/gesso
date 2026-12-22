@@ -2,14 +2,17 @@
 // data/incoming/ is gitignored, so a clean checkout has no data/incoming/curate/. The queue write used to run
 // AFTER every authoritative write, so an ENOENT there aborted the command non-zero with pool/teach/hotspots/
 // evidence/ledger ALREADY written. Queue preparation now completes BEFORE the first authoritative write.
-// Fixtures are disposable and live under /private/tmp — never the worktree's authoritative files.
+// Fixtures are disposable and live under the system temp folder — never the worktree's authoritative files.
 //   node tests/curate-merge-queue.test.mjs
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync, openSync, writeSync, closeSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync, openSync, writeSync, closeSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { createRunDir, completionFile, sha256, promptHashOf, runHeader, metaShaOf, workStateSha } from '../scripts/lib/vision-run.mjs';
+import { tmpdir } from 'node:os';
+
+const TMP = realpathSync(tmpdir());
 
 // CURATE_MERGE_SCRIPT lets this suite be pointed at the pre-fix script to prove it fails there.
 const SCRIPT = process.env.CURATE_MERGE_SCRIPT || fileURLToPath(new URL('../scripts/curate-merge.mjs', import.meta.url));
@@ -27,7 +30,7 @@ const hashes = root => Object.fromEntries(AUTH.map(f => {
 }));
 
 async function makeFixture() {
-  const root = mkdtempSync('/private/tmp/curate-queue-');
+  const root = mkdtempSync(join(TMP, 'curate-queue-'));
   mkdirSync(join(root, 'data'), { recursive: true });
   writeFileSync(join(root, 'index.html'),
     'const MOVEMENTS={\n  "Baroque":{dates:[1600,1750],region:"Europe",palette:["#1","#2","#3","#4"]},\n};\nconst MOV_FAMILY={};\n');
