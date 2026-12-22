@@ -1030,7 +1030,7 @@
       "culture",
       "period"
     ],
-    "works": 31,
+    "works": 30,
     "authorities": {
       "aat": {
         "id": "300018558",
@@ -1939,7 +1939,7 @@
       "culture",
       "period"
     ],
-    "works": 23,
+    "works": 24,
     "authorities": {
       "aat": {
         "id": "300016688",
@@ -1981,7 +1981,7 @@
       "culture",
       "period"
     ],
-    "works": 10,
+    "works": 11,
     "authorities": {
       "aat": {
         "id": "300020432",
@@ -2115,7 +2115,7 @@
       "culture",
       "period"
     ],
-    "works": 32,
+    "works": 33,
     "authorities": {
       "aat": {
         "id": "300387724",
@@ -3249,7 +3249,7 @@
       "culture",
       "period"
     ],
-    "works": 21,
+    "works": 22,
     "authorities": {
       "aat": {
         "id": "300018550",
@@ -4462,7 +4462,7 @@
       "culture",
       "period"
     ],
-    "works": 51,
+    "works": 49,
     "authorities": {
       "aat": {
         "id": "300020399",
@@ -5170,7 +5170,7 @@
     "kinds": [
       "culture"
     ],
-    "works": 2,
+    "works": 3,
     "authorities": {
       "aat": {
         "id": "300017218",
@@ -9376,6 +9376,27 @@
     "note": "no confident institutional match; for Indigenous/community material prefer a community protocol (Local Contexts / TK Labels) over an institutional id — see docs/taxonomy.md",
     "constructType": null
   },
+  "Federal": {
+    "label": "Federal",
+    "kinds": [
+      "period"
+    ],
+    "works": 4,
+    "authorities": {
+      "aat": {
+        "id": "300107905",
+        "pref": "Federal",
+        "match": "exact",
+        "inFacet": true,
+        "dates": "1785–1820"
+      },
+      "wikidata": null,
+      "tkLabel": null
+    },
+    "canonical": "aat",
+    "note": "",
+    "constructType": null
+  },
   "Hasegawa school": {
     "label": "Hasegawa school",
     "kinds": [
@@ -11216,26 +11237,6 @@
     "note": "no confident institutional match; for Indigenous/community material prefer a community protocol (Local Contexts / TK Labels) over an institutional id — see docs/taxonomy.md",
     "constructType": null
   },
-  "Meroitic": {
-    "label": "Meroitic",
-    "kinds": [
-      "period"
-    ],
-    "works": 1,
-    "authorities": {
-      "aat": {
-        "id": "300015717",
-        "pref": "Meroitic (Kushite culture or period)",
-        "match": "norm",
-        "inFacet": true
-      },
-      "wikidata": null,
-      "tkLabel": null
-    },
-    "canonical": "aat",
-    "note": "",
-    "constructType": null
-  },
   "Mitanni": {
     "label": "Mitanni",
     "kinds": [
@@ -12026,27 +12027,6 @@
     "note": "no confident institutional match; for Indigenous/community material prefer a community protocol (Local Contexts / TK Labels) over an institutional id — see docs/taxonomy.md",
     "constructType": null
   },
-  "Federal": {
-    "label": "Federal",
-    "kinds": [
-      "period"
-    ],
-    "works": 1,
-    "authorities": {
-      "aat": {
-        "id": "300107905",
-        "pref": "Federal",
-        "match": "exact",
-        "inFacet": true,
-        "dates": "1785–1820"
-      },
-      "wikidata": null,
-      "tkLabel": null
-    },
-    "canonical": "aat",
-    "note": "",
-    "constructType": null
-  },
   "Russian icon painting": {
     "label": "Russian icon painting",
     "kinds": [
@@ -12197,6 +12177,26 @@
         "match": "alt",
         "inFacet": true,
         "dates": "1914"
+      },
+      "wikidata": null,
+      "tkLabel": null
+    },
+    "canonical": "aat",
+    "note": "",
+    "constructType": null
+  },
+  "Academic realism": {
+    "label": "Academic realism",
+    "kinds": [
+      "movement"
+    ],
+    "works": 1,
+    "authorities": {
+      "aat": {
+        "id": "300417414",
+        "pref": "Academic Realism",
+        "match": "exact",
+        "inFacet": true
       },
       "wikidata": null,
       "tkLabel": null
@@ -12846,6 +12846,26 @@
     "note": "no confident institutional match; for Indigenous/community material prefer a community protocol (Local Contexts / TK Labels) over an institutional id — see docs/taxonomy.md",
     "constructType": null
   },
+  "Meroitic": {
+    "label": "Meroitic",
+    "kinds": [
+      "(movements-map-only)"
+    ],
+    "works": 0,
+    "authorities": {
+      "aat": {
+        "id": "300015717",
+        "pref": "Meroitic (Kushite culture or period)",
+        "match": "norm",
+        "inFacet": true
+      },
+      "wikidata": null,
+      "tkLabel": null
+    },
+    "canonical": "aat",
+    "note": "",
+    "constructType": null
+  },
   "Malwa school": {
     "label": "Malwa school",
     "kinds": [
@@ -13016,26 +13036,6 @@
     },
     "canonical": "none-adequate",
     "note": "no confident institutional match; for Indigenous/community material prefer a community protocol (Local Contexts / TK Labels) over an institutional id — see docs/taxonomy.md",
-    "constructType": null
-  },
-  "Academic realism": {
-    "label": "Academic realism",
-    "kinds": [
-      "(movements-map-only)"
-    ],
-    "works": 0,
-    "authorities": {
-      "aat": {
-        "id": "300417414",
-        "pref": "Academic Realism",
-        "match": "exact",
-        "inFacet": true
-      },
-      "wikidata": null,
-      "tkLabel": null
-    },
-    "canonical": "aat",
-    "note": "",
     "constructType": null
   },
   "Early Classical Greek": {
