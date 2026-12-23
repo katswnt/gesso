@@ -29,14 +29,16 @@ launch, and launch work never edits research artifacts.
 
 Only these:
 
-- updating `main`, or any production deployment;
+- publishing new lessons before Kat has read a sample (their own rule);
 - freezing or regenerating the schedule (`freeze-daily.mjs`, `npm run freeze`);
 - paid API calls;
 - destructive or hard-to-reverse external actions, including backend writes and migrations;
-- genuine product decisions.
+- genuine product decisions, or good sources that truly disagree.
 
-Everything else — edits, tests, local commits, non-production branch pushes, and the preview
-builds those pushes trigger — is Claude's to do without asking. **Local commits are a safety
+Everything else is Claude's to do without asking, **including updating `main` and deploying** a fix
+or a sourced correction once every check passes (Kat, 2026-12-23). The site has no users yet and Git
+can undo a bad release, so a question with only one sensible answer is never asked: fix it, publish it,
+check it on the live site, then report. Revisit this when the site has real users. **Local commits are a safety
 tool, not a risk:** Git is infinite rollback on a branch nobody has pulled.
 
 ### When instructions conflict
@@ -59,7 +61,7 @@ score POST that would have gone through unintercepted. None was caught by "tests
 | Static data append via validated tooling | execute, verify, commit | check the semantic diff once |
 | Runtime / frontend fixes | implement, test, commit, push branch | review the completed feature |
 | Canonical-data mutation logic | adversarial + mutation testing warranted | deep review once per mechanism |
-| `main` update / deployment | prepare fully | **Kat approves the final action** |
+| `main` update / deployment of a checked fix | publish, verify live, report | review with the batch |
 | Backend writes, migrations, paid calls, freeze | stop for explicit approval | review proportional to risk |
 
 **Adversarial and mutation testing are for security boundaries, publication authority, silent

@@ -9,9 +9,9 @@ The short version:
 - Claude Code implements coherent batches — edits, tests, local commits, and non-production branch
   pushes — without asking each time. Local commits are a safety tool, not a risk.
 - Codex reviews completed milestones, not individual commits, and never edits concurrently.
-- Kat's explicit approval is required only for: updating `main` or deploying to production;
-  freezing or regenerating the schedule; paid API calls; destructive or hard-to-reverse external
-  actions; and genuine product decisions.
+- Checked fixes and sourced corrections go to `main` and production without asking. Kat's explicit
+  approval is required only for: new lessons Kat has not sampled; freezing or regenerating the schedule;
+  paid API calls; destructive or hard-to-reverse external actions; and genuine product decisions.
 - Reserve adversarial and mutation testing for security boundaries, publication authority, silent
   corruption, and data-loss risk — not ordinary code changes.
 - Launch and research lanes are separate. Do not copy work between them.
