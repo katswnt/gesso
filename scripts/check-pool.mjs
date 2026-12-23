@@ -3,7 +3,7 @@
 // LOCAL only (no network); the creator-death copyright check is scripts/audit-copyright.mjs (Wikidata).
 import { readFileSync, writeFileSync } from "node:fs";
 import { readGlobal } from "./lib/static-module.mjs";
-import { simplifyMedium, BAD_STYLE, isInCopyright, styleSignature } from "./lib/domain.mjs";
+import { simplifyMedium, BAD_STYLE, isInCopyright, styleSignature, artistIsPlaceOrPeople } from "./lib/domain.mjs";
 import { isPlaceCanonical, canonicalizePlace, continentOf } from "./lib/places.mjs";
 import { auditedOracle } from "./lib/vision-ledger.mjs";   // dependency-free ledger contract (no sharp/network)
 import { servedThroughDate, byDateOf, isIsoDate, validateRecord } from "./lib/daily-history.mjs";   // shared player-local UTC-12…UTC+14 served model
@@ -11,6 +11,7 @@ import { scanLanguage } from "./check-language.mjs";
 
 const CONTINENTS = new Set(["Europe","Asia","Africa","North America","South America","Oceania"]);
 const pool = readGlobal("data/pool.js","ARTEFACTUM_POOL");
+const cultureNames = new Set(pool.filter(p=>p.styleKind==="culture"&&p.style).map(p=>p.style.toLowerCase()));
 const html = readFileSync("index.html","utf8");
 const movKeys = new Set([...html.slice(html.indexOf("const MOVEMENTS={"),html.indexOf("const MOV_FAMILY=")).matchAll(/"([^"]+)":\{dates:/g)].map(m=>m[1]));
 const COUNTRY_NAMES = new Set((readGlobal("data/countries.js","ARTEFACTUM_COUNTRIES")||[]).map(c=>c.n)); // a style that's a bare country name (and not a curated culture) is the place-as-style bug
@@ -99,6 +100,7 @@ for(const p of pool){
   // ARTIST
   if(p.artist && /[぀-ヿ㐀-䶿一-鿿]/.test(p.artist)) add(hard,"artist-CJK",p,`"${p.artist}"`);
   if(p.artist && /^Q\d+$/.test(p.artist)) add(hard,"artist-qid",p,`"${p.artist}"`);
+  if(artistIsPlaceOrPeople(p.artist,cultureNames)) add(hard,"artist-is-a-place",p,`"${p.artist}": clear it, or write "<people> artist"`);
   if(p.artist && /genid|^https?:\/\/|\.well-known/i.test(p.artist)) add(hard,"artist-genid-url",p,`"${p.artist}"`); // blank-node/URL leaked as a creator name
   // nationality glued to a PERSONAL name (harvest artifact), e.g. "American Daniel Hudson Burnham". Skip anonymous
   // descriptors where the nationality IS the attribution ("Dutch 17th Century", "Florentine sculpture workshop").

@@ -166,3 +166,19 @@ export function simplifyMedium(s){
   const primary = bucketOf(raw.split(/\s*(?:[,;]|\band\b|\bon\b|\bwith\b|\binlaid\b)\s*/i)[0]) || bucketOf(raw);
   return primary || tidyFallback(raw);
 }
+
+// A museum often puts a place or a people where the maker's name goes ("Iran", "Nasca", "Egypt, probably Akhmin",
+// "Bursa, Republic of Türkiye"), or glues them to a name ("Albrecht Dürer, German, 1471–1528"). The game would then ask
+// players for an artist and score a country. True when any part of the text is a country, a
+// people or a culture. "Nasca artist" and "Artist unknown (Moche)" are fine: the game already treats those as anonymous.
+const COUNTRIES = (() => {
+  const names = new Intl.DisplayNames(["en"], { type: "region", fallback: "none" });
+  const out = new Set(["turkey", "türkiye", "persia", "burma", "tibet", "central asia", "mediterranean"]);
+  for (let a = 65; a < 91; a++) for (let b = 65; b < 91; b++) { const n = names.of(String.fromCharCode(a, b)); if (n) out.add(n.toLowerCase()); }
+  return out;
+})();
+const PEOPLES = new Set("american,french,italian,dutch,german,spanish,british,english,flemish,netherlandish,belgian,austrian,russian,japanese,chinese,korean,indian,mexican,greek,roman,egyptian,persian,iranian,turkish,ottoman,swiss,swedish,norwegian,danish,polish,scottish,irish,canadian,venetian,florentine,byzantine,islamic,coptic,syrian,peruvian,african,nasca,nazca,wari,inca,maya,moche,chimú,chimu,paracas,ethiopian,ethiopian orthodox".split(","));
+export const artistIsPlaceOrPeople = (artist, cultures = new Set()) => !/\bartist$|\bunknown\b/i.test(artist || "") && String(artist || "").toLowerCase()
+  .split(/[,;()-]|\bor\b|\band\b/)
+  .map(x => x.trim().replace(/^((probably|possibly|perhaps|late|early|eastern|western|northern|southern|republic of|kingdom of)\s+)+/, ""))
+  .some(x => x && (COUNTRIES.has(x) || PEOPLES.has(x) || cultures.has(x)));

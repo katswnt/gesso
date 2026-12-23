@@ -398,7 +398,7 @@ function geoElim(it,leave){
 }
 const apply5050=it=>geoElim(it,2); // paid hint = full 50/50 (leave answer + 1)
 // Only offer an initials hint when the artist is an actual named person (not "Incan artist", "unidentified", a culture, etc.)
-const isNamedArtist=a=>!!a && !/\b(artist|artists|unknown|unidentified|anonymous|workshop|atelier|follower|circle|school|manner|attributed|maker|makers|culture|cultures|people|peoples|dynasty|period|tradition|various|unrecorded)\b/i.test(a);
+const isNamedArtist=a=>!!a && !/\b(artist|artists|unknown|unidentified|anonymous|workshop|atelier|follower|circle|school|manner|attributed|maker|makers|culture|cultures|people|peoples|dynasty|period|tradition|various|unrecorded|century|blacksmith|industry|cathedral|imitator|copy|spurious|generation)\b/i.test(a);
 // how many style options a correct-region pin leaves you, by tier (null = no geo help)
 const GEO_LEAVE={easy:2, medium:2, hard:3, impossible:null};
 // "right country" = full credit within this radius (km); big countries get a generous radius, then falloff beyond
