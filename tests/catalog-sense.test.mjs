@@ -81,6 +81,7 @@ none(visible.filter(p => !p.place?.trim()).map(name), 'no place');
 const lived = [ // maker, first year, last year, what the place must (or must not) say, from their well-documented lives
   [/^Mary Cassatt$/, 1875, 1926, /France/], [/^Vincent van Gogh$/, 1887, 1890, /France/], [/^Amedeo Modigliani$/, 1907, 1920, /France/],
   [/^Wassily Kandinsky$/, 1922, 1933, /Germany/], [/^Paul Klee$/, 1921, 1931, /Germany/], [/^Claude Lorrain$/, 1628, 1682, /Italy/], [/^Jusepe de Ribera$/, 1620, 1652, /Italy/],
+  [/^Nicolas Poussin$/, 1624, 1640, /Italy/], [/^Nicolas Poussin$/, 1643, 1665, /Italy/],
   [/^Benjamin West$/, 1764, 1820, /^(?!.*United States)/], [/^John Singleton Copley$/, 1776, 1815, /^(?!.*United States)/], [/Whistler$/, 1860, 1903, /^(?!.*United States)/], [/^Helen Hyde$/, 1900, 1913, /^(?!.*United States)/],
 ];
 none(visible.flatMap(p => lived.filter(([who, a, b, ok]) => who.test(p.artist || '') && p.y >= a && p.y <= b && !ok.test(p.place)).map(() => `${name(p)}: ${p.artist}, ${p.y}, ${p.place}`)), 'the maker was living somewhere else');
@@ -94,5 +95,35 @@ const ownLesson = new Function('CUES', 'dateLine', src + ';return studyFor')({ .
 none(visible.filter(p => (lessons[p.id]?.why || lessons[p.id]?.notes?.length) && /haven.t written a study note/.test(ownLesson(p)?.why || '')).map(name), 'has a lesson but says nobody has written one');
 const plain = s => (s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 none(visible.filter(p => { const l = lessons[p.id], said = new Set((l?.guide || []).map(g => plain(g.a))); return l?.notes?.some(n => said.has(plain(n.body))); }).map(name), 'a note repeats an answer from the same lesson');
+// 14. The picture's own file name and the lesson agree with the catalogue about who made it.
+const fold = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const file = p => { try { return fold(decodeURIComponent(p.img.split('/').pop().split('?')[0])); } catch { return ''; } };
+const makers = [...new Set(visible.filter(p => isNamedArtist(p.artist) && p.artist.trim().split(/\s+/).length > 1).map(p => p.artist))].map(a => [a, ` ${fold(a)} `]);
+const names = s => makers.filter(([, a]) => ` ${s} `.includes(a)).map(([a]) => a);
+// Checked by hand: the other name is the sitter, the restorer, the studio shown, a co-author or an older attribution.
+const makerKnownOther = new Set('Q3475272 Q116819147 Q1130759 Q20035655 Q2607072 Q3937596 Q20879052 Q119807330 Q3220204'.split(' '));
+none(visible.filter(p => !p.artist && !makerKnownOther.has(p.id.split(/[/:]/).pop())).map(p => [p, names(file(p) + ' | ' + fold(lessons[p.id]?.why))]).filter(([, a]) => a.length).map(([p, a]) => `${name(p)}: ${a}`), 'the maker is blank, but the picture or lesson names one');
+none(visible.filter(p => isNamedArtist(p.artist) && !makerKnownOther.has(p.id.split(/[/:]/).pop())).filter(p => { const a = names(file(p)).filter(n => !fold(p.artist).startsWith(fold(n))), last = fold(p.artist).split(' ').pop(); return a.length && !file(p).includes(last); }).map(p => `${name(p)}: ${p.artist}, picture says ${names(file(p))}`), 'the picture names a different maker');
+
+// 15. The museum is the one that has the version in the picture, not a past owner or a loan.
+const pastOwner = /^(F(ü|u)hrermuseum|Augusteum|Museum of Living Dutch Masters|Louvre-Lens|Kaiser[- ]Friedrich[- ]Museum|Corcoran Gallery of Art|Fondazione Prada|Australian Museum)$/;
+none(visible.filter(p => pastOwner.test(p.museum || '')).map(p => `${name(p)}: ${p.museum}`), 'the museum is a past owner or a loan');
+none(visible.filter(p => /(^|\.)loc\.gov\//.test(p.img.split('?')[0].replace(/^https?:\/\//, '')) && p.museum !== 'Library of Congress').map(p => `${name(p)}: ${p.museum}`), 'a Library of Congress picture under another museum');
+const houses = [['Louvre Museum', /\blouvre\b(?! (abu|lens))/], ['Museo del Prado', /\b(museo del|museo nacional del) prado\b/], ['Rijksmuseum', /\brijksmuseum\b/], ['Mauritshuis', /\bmauritshuis\b/], ['Uffizi Gallery', /\buffizi\b/], ['National Gallery of Art', /\bnational gallery of art\b|\bnga \d/], ['Tate Britain', /\btate britain\b/], ['The Metropolitan Museum of Art', /\bmetropolitan museum\b/], ['Milwaukee Art Museum', /\bmilwaukee art museum\b/], ['Musée d\'Orsay', /\borsay\b/]];
+const single = p => /Oil|Tempera|Fresco|Marble/.test(simplifyMedium(p.medium) || '');
+none(visible.filter(p => p.museum && single(p) && !'Q17276109 Q17324463'.split(' ').includes(p.id.split(/[/:]/).pop())).flatMap(p => houses.filter(([m, re]) => re.test(file(p)) && m !== p.museum && !fold(p.museum).includes(fold(m).split(' ')[0])).map(([m]) => `${name(p)}: ${p.museum}, picture says ${m}`)), 'the picture says it is in another museum');
+const sourceURL = new Function(html.match(/^function sourceURL\(it\)\{[\s\S]*?^\}/m)[0] + ';return sourceURL')();
+none(visible.filter(p => /^aic\d/.test(p.id) && p.museum && p.museum !== 'Art Institute of Chicago' && /artic\.edu/.test(sourceURL(p))).map(p => `${name(p)}: ${p.museum}`), 'the source link opens another museum\'s version');
+
+// 16. A painting's size is height by width, and a believable number.
+const prints = JSON.parse(readFileSync('data/image-fingerprints.json', 'utf8'));
+none(visible.filter(p => /Oil|Tempera|Watercolor|Ink|Drawing|print|Engraving|Lithograph|Photograph/i.test(simplifyMedium(p.medium) || '') && (p.dim || '').match(/[\d.]+/g)?.some(n => +n > 3000)).map(p => `${name(p)}: ${p.dim}`), 'impossible size');
+none(visible.filter(p => /wikidata/.test(p.id) && /Oil|Tempera/.test(simplifyMedium(p.medium) || '')).filter(p => {
+  const m = (p.dim || '').match(/^([\d.]+) × ([\d.]+) cm$/), f = prints[p.id]; if (!m || !f?.w || f.url !== p.img) return false;
+  const shape = f.w / f.h, off = r => Math.abs(Math.log(shape / r)); return off(m[2] / m[1]) > 0.2 && off(m[1] / m[2]) < 0.1;
+}).map(p => `${name(p)}: ${p.dim}, picture ${prints[p.id].w} × ${prints[p.id].h}`), 'height and width are the wrong way round');
+
+// 17. No placeholder titles.
+none(visible.filter(p => /^Untitled\b.*\((China|Japan|Ghana|Egypt|Nigeria|[A-Z][a-z]+)\)$/.test(p.title) && !/Reconstruction/.test(p.title)).map(name), 'the title is a placeholder');
 
 console.log(`ok, ${visible.length} works agree with their lessons, maps, dates and schedule`);

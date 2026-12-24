@@ -557,6 +557,9 @@ function imgFail(img){
 function accession(){const d=new Date();const mm=String(d.getMonth()+1).padStart(2,'0'),dd=String(d.getDate()).padStart(2,'0');return `NO. ${d.getFullYear()}·${mm}${dd}`;}
 function sourceURL(it){
   const id=it.id||"", q=encodeURIComponent(((it.title||"")+" "+(it.artist||"")).trim());
+  if(it.link) return it.link;
+  if(/^aic\d/.test(id) && it.museum && it.museum!=='Art Institute of Chicago'){ // the picture shows another museum's version
+    const file=(it.img||'').match(/Special:FilePath\/([^?]+)/); if(file) return `https://commons.wikimedia.org/wiki/File:${file[1]}`; }
   if(id.indexOf('wikidata.org')>=0) return id.replace('http://','https://');
   if(id.indexOf('wikidata:')===0) return `https://www.wikidata.org/wiki/${id.slice(9)}`;
   if(/^met\d/.test(id)) return `https://www.metmuseum.org/art/collection/search/${id.slice(3)}`;
