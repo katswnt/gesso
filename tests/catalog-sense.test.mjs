@@ -126,4 +126,22 @@ none(visible.filter(p => /wikidata/.test(p.id) && /Oil|Tempera/.test(simplifyMed
 // 17. No placeholder titles.
 none(visible.filter(p => /^Untitled\b.*\((China|Japan|Ghana|Egypt|Nigeria|[A-Z][a-z]+)\)$/.test(p.title) && !/Reconstruction/.test(p.title)).map(name), 'the title is a placeholder');
 
+// 18. The accession number or museum in the picture's file name is the museum we name, for prints and blanks too.
+const rawFile = p => { try { return decodeURIComponent(p.img.split('/').pop().split('?')[0]).replace(/_/g, ' '); } catch { return ''; } };
+const codes = [['National Gallery of Art', /\bNGA \d+|\bNational Gallery of Art\b/], ['The Metropolitan Museum of Art', /\bMET (DP|DT|ES|SF|sf)?\d+/], ['Los Angeles County Museum of Art', /\bLACMA (M|AC)?\.?\d/], ['Rijksmuseum', /\b(RP-[PFT]-|SK-[AC]-|BK-)[\dA-Z]/], ['British Museum', /\bBM (Af|As|EA|Oc)?\d{4}/], ['Cleveland Museum of Art', /\d{4}\.\d+(\.\w+)? - Cleveland Museum of Art/], ['Louvre Museum', /Louvre (Peintures|Sculptures)|Louvre,? (INV|RF|MR|MI)/]];
+const lent = new Set(['Q17276109', 'Q17324463']); // on loan: the named museum shows it
+none(visible.filter(p => !lent.has(p.id.split(/[/:]/).pop())).flatMap(p => codes.filter(([m, re]) => re.test(rawFile(p)) && p.museum !== m).map(([m]) => `${name(p)}: ${p.museum || 'blank'}, picture's number is ${m}`)), 'the museum does not match the number in the picture\'s file name');
+
+// 19. A print or a painting is not filed under bare ink, wood, cloth or stone, which would mark a right answer wrong.
+const bare = /^(ink|wood|textile|stone|ink on paper)$/i;
+const printWords = /\b(engraving|woodcut|etching)\b/i, paintWords = /\b(panel painting|oil painting|painting on (wood|panel|silk|cloth)|portrait .{0,30}painted on wood)\b/i;
+const notPrint = new Set('Q59399443'.split(' ')); // the lost painting itself was ink on paper
+none(visible.filter(p => bare.test(p.medium || '') && !notPrint.has(p.id.split(/[/:]/).pop()) && (/D.rer/.test(p.artist || '') && !/draw|study/i.test(p.title + rawFile(p)) || printWords.test(p.title + ' ' + (lessons[p.id]?.why || '')) || paintWords.test(lessons[p.id]?.why || ''))).map(p => `${name(p)}: ${p.medium}`), 'a print or painting is filed under its bare material');
+none(visible.filter(p => /\b(\w+) \1\b/i.test(p.medium || '')).map(p => `${name(p)}: ${p.medium}`), 'the material repeats a word');
+none(visible.filter(p => /(catalog|record) (does not|doesn't) give us/i.test(JSON.stringify(lessons[p.id] || ''))).map(name), 'the lesson talks about our missing data');
+
+// 20. A work asked "when" was not made after its artist died.
+const lateKnown = new Set('Q465762 Q109344915 Q736832 Q105632698'.split(' ')); // copy, or life dates only roughly known
+none(visible.filter(p => p.died && p.cats?.includes('when') && p.y > p.died + 1 && !lateKnown.has(p.id.split(/[/:]/).pop())).map(p => `${name(p)}: ${p.y}, ${p.artist} died ${p.died}`), 'made after the artist died');
+
 console.log(`ok, ${visible.length} works agree with their lessons, maps, dates and schedule`);
