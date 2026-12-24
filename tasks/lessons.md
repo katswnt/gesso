@@ -13,3 +13,4 @@ in the same invocation. (Reinforces memory gesso-gate-before-commit.)
 - A new test goes in both `test` and `test:ci`; they are separate lists in `package.json`.
 - Place means where the work was made. Never fill it from the artist's nationality or the museum's country.
 - Read the role beside a museum credit ("Close to", "Seal of", "Poet"). A name alone is not the maker.
+- Run the checks on the Node version GitHub uses (20, see `.github/workflows/ci.yml`). A newer local Node hides failures.

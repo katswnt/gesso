@@ -46,7 +46,11 @@ none(visible.filter(p => /\b(periods?|century|centuries|dynasty)\b/i.test(p.plac
 none(visible.filter(p => p.yr && (p.yr[0] > p.yr[1] || p.y < p.yr[0] || p.y > p.yr[1])).map(p => `${name(p)}: ${p.y} not in ${p.yr}`), 'year outside its own range');
 
 // 6. One picture, one work.
-const byPicture = Map.groupBy(visible, p => decodeURIComponent(p.img).replace(/^https?:/, '').replace(/([?&])width=\d+/, '').replaceAll('_', ' '));
+const byPicture = new Map();
+for (const p of visible) {
+  const picture = decodeURIComponent(p.img).replace(/^https?:/, '').replace(/([?&])width=\d+/, '').replaceAll('_', ' ');
+  byPicture.set(picture, [...(byPicture.get(picture) || []), p]);
+}
 none([...byPicture].filter(([, ps]) => ps.length > 1).map(([, ps]) => ps.map(name).join(' = ')), 'two works share a picture');
 
 // 7. A copy, a workshop piece or a follower's work never asks for the master.
