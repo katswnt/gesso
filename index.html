@@ -113,6 +113,13 @@ function ensureNotes(ids){
     _noteInflight.set(s,p); return p;
   }));
 }
+// Views opened straight from a link or the gallery have no round to prefetch their lesson: draw now, then draw
+// again once the shard arrives, unless the player has already moved on (every render replaces the first child).
+function redrawWithNotes(ids,redraw){
+  const have=()=>ids.every(id=>_noteLoaded.has(noteShard(id))); if(have()) return;
+  const stage=document.getElementById('stage'), shown=stage.firstElementChild;
+  ensureNotes(ids).then(()=>{ if(have()&&stage.firstElementChild===shown) redraw(); });
+}
 const HOTSPOTS = window.ARTEFACTUM_HOTSPOTS || {};
 // difficulty tunes scoring leniency + how confusable the distractors are
 const DIFF={
@@ -3012,7 +3019,7 @@ function renderRound(){
 
     <div class="playgrid" style="padding:26px 24px;display:grid;grid-template-columns:1fr 1fr;gap:26px">
       <div style="display:flex;flex-direction:column">
-        <div style="position:relative" class="plate"><div class="imgloader"><i></i><i></i><i></i></div><img class="art" data-zoom="${esc(it.img)}" src="${esc(displaySrc(it.img))}" alt="The painting to identify" onload="this.previousElementSibling.remove()" onerror="imgFail(this)"/>${(infinite&&(HOTSPOTS[it.id]||[]).length)?`<div class="lookmarks" id="prelookmarks" style="display:none">${HOTSPOTS[it.id].map(h=>`<button type="button" class="lookmark" style="top:${h.y}%;left:${h.x}%" title="${esc((pstudy.cues||[])[(h.n||1)-1]||'')}">${h.n||1}</button>`).join('')}</div>`:''}</div>
+        <div style="position:relative" class="plate"><div class="imgloader"><i></i><i></i><i></i></div><img class="art" data-zoom="${esc(it.img)}" src="${esc(displaySrc(it.img))}" alt="The painting to identify" onload="this.previousElementSibling.remove()" onerror="imgFail(this)"/>${(infinite&&(HOTSPOTS[it.id]||[]).length)?`<div class="lookmarks" id="prelookmarks" style="display:none">${HOTSPOTS[it.id].map(h=>`<button type="button" class="lookmark" style="top:${h.y}%;left:${h.x}%" title="${esc(hotspotText(pstudy,h))}">${h.n||1}</button>`).join('')}</div>`:''}</div>
         ${(infinite&&(HOTSPOTS[it.id]||[]).length)?`<button type="button" id="hottoggle" class="btn" style="display:inline-flex;align-items:center;gap:8px;background:transparent;border:1.5px solid var(--accent);color:var(--accent);margin-top:10px;font-size:13px;padding:8px 12px">${LOOK_EYE} Reveal look-closer markers</button>`:''}
         <div class="cap"><span>FIG.&nbsp;${idx+1} — UNIDENTIFIED</span><span>${it.dim&&String(it.dim).trim()?('SIZE &approx; '+esc(fmtDim(it.dim))):esc((it.cats.includes('medium')?'MEDIUM UNKNOWN':(it.medium||'UNKNOWN MEDIUM')).toUpperCase())}</span></div>
         <div class="hintbox">
@@ -3322,10 +3329,11 @@ function score(){
 
 // ---------- REVEAL ----------
 function studyFor(it){
-  const w=CUES.work&&CUES.work[it.id]; if(w&&w.why) return w; // per-work note (Codex-generated)
+  const w=CUES.work&&CUES.work[it.id]; if(w&&(w.why||completeLesson(w)||w.guide?.length||w.cues?.length)) return w; // sourced lessons have no introduction (VSD-110)
   // A movement's own line may stand in. A line about a whole continent or people may not: it was usually untrue of the work.
-  const mov=it.styleKind==='movement'&&it.style&&CUES.style[it.style]; if(mov) return mov;
-  return {why:`Made in ${it.place||it.region||'an unrecorded place'}, ${dateLine(it)}. We haven’t written a study note for this work yet.`,cues:[]};
+  const mov=it.styleKind==='movement'&&it.style&&CUES.style[it.style];
+  const base=mov||{why:`Made in ${it.place||it.region||'an unrecorded place'}, ${dateLine(it)}.${w?.notes?.length?'':' We haven’t written a study note for this work yet.'}`,cues:[]};
+  return w?.notes?.length ? {...base,notes:w.notes} : base; // some older works have only notes: keep them under the general text
 }
 function swatchColor(f){return f>=.75?'var(--full)':f>=.35?'var(--partial)':'var(--miss)';}
 function swatchGlyph(f){return f>=.75?'✓':f>=.35?'◐':'✕';}
@@ -3365,10 +3373,13 @@ function visionMarks(it){ const v=VIS(it.id); if(v&&v.pins&&v.pins.length) retur
 // questions, drop the boilerplate so what shows is the questions that actually arise from THIS image
 // (e.g. "Why does Saint Michael look graceful instead of furious?"). Sparse works keep everything.
 const GENERIC_Q=/^\s*(why does (it|this \w+) matter|what technique|who made it|how was it (made|done)|what (is it|are these|is this) made of|(what.?s|what is) the story( behind)?|who is shown|what (are we|am i) looking at|what should i look at|what am i seeing|where (is it|was it made))\b/i;
-function guideHTML(guide){
+// Lessons from the sourced pipeline stand on their own: every note and question shows, and pins stay exactly where they were checked.
+function completeLesson(study){ return study?.renderPolicy==='teaching-v2/1'; }
+function hotspotText(study,h){ const i=(h.n||1)-1; return completeLesson(study)?(study.notes?.[i]?.head||''):((study.cues||[])[i]||''); }
+function guideHTML(guide, complete=false){
   if(!Array.isArray(guide)||!guide.length) return '';
   const specific=guide.filter(g=>!GENERIC_Q.test((g&&g.q)||''));
-  const show=specific.length>=3?specific:guide; // keep work-specific; sparse works keep all
+  const show=complete?guide:(specific.length>=3?specific:guide); // keep work-specific; sparse works keep all
   return `<div class="askguide">
     <div class="aglist">${show.map((g,i)=>`<div class="agrow">
       <button type="button" class="agq" data-ag="${i}" aria-expanded="false"><span class="agnum">${i+1}</span><span class="agqt">${esc(g.q)}</span><span class="agplus">+</span></button>
@@ -3377,14 +3388,14 @@ function guideHTML(guide){
 // v2 unified "teach me": one list of notes; pinned notes (have x,y) lead with the visible observation and
 // carry a number matching their image pin, unpinned notes are Q&A with a dab bullet. head shows collapsed,
 // body expands. Replaces the old cues + "Ask the guide" split.
-function notesHTML(notes){
+function notesHTML(notes, complete=false){
   if(!Array.isArray(notes)||!notes.length) return '';
   // "Look closer" should point at the painting: keep feature-anchored notes (they map to the image pins) and drop
   // the generic un-anchored thematic filler (palette/surface/mood) — but only when a work has ≥2 real pins, so
   // sparse works (0–1 pins) still show something. data-note keeps the ORIGINAL index so pin↔row clicks still match.
   const idx=notes.map((nt,i)=>({nt,i,pinned:nt.x!=null&&nt.y!=null}));
   const anchored=idx.filter(e=>e.pinned);
-  const show=anchored.length>=2?anchored:idx;
+  const show=complete?idx:(anchored.length>=2?anchored:idx);
   return `<div class="aglist">${show.map(({nt,i,pinned})=>{
     const badge=`<span class="agnum ${pinned?'pinnum':'qnum'}">${i+1}</span>`;
     return `<div class="agrow" data-note="${i}"><button type="button" class="agq" data-ag="${i}" aria-expanded="false">${badge}<span class="agqt">${esc(nt.head||'')}</span><span class="agplus">+</span></button><div class="aga" hidden>${esc(nt.body||'')}</div></div>`;
@@ -3393,7 +3404,7 @@ function notesHTML(notes){
 // De-clutter look-closer markers at render time: nudge any pair whose centers are closer than ~24px apart
 // (≈50% overlap for our 22px markers) so they never stack. Size-aware — runs after the image lays out, so it
 // adapts to thumbnail vs full size. Does NOT change stored pin data; purely visual.
-function declutterMarks(plate){ if(!plate)return; const marks=[...plate.querySelectorAll('.lookmark')]; if(marks.length<2)return;
+function declutterMarks(plate){ if(!plate||plate.dataset?.exactPins==='true')return; const marks=[...plate.querySelectorAll('.lookmark')]; if(marks.length<2)return;
   const W=plate.clientWidth, H=plate.clientHeight; if(!W||!H)return; const MIN=24, R=11;
   const pos=marks.map(m=>({m,x:parseFloat(m.style.left)/100*W,y:parseFloat(m.style.top)/100*H}));
   for(let it=0;it<24;it++){ let moved=false;
@@ -3509,7 +3520,7 @@ function renderGalleryDetail(id){ clearTimers&&clearTimers();
         <div class="gal-detail-title">${esc(it.title)}</div>${histTitleHTML(it)}
         <div class="gal-detail-artist">${esc(it.artist||'Unknown / anonymous')}${it.place?' · '+esc(it.place):''}</div>
         <div class="gal-metarows">${meta('MEDIUM',it.medium)}${meta('HELD AT',museumLine(it)||galMuseum(it))}${meta('ORIGIN',it.place||it.region)}</div>
-        <div class="gal-study-card"><div class="gal-study-title">Study notes</div><div class="gal-study-body">${esc(study.why)}</div>${notesHTML(study.notes)}</div>
+        <div class="gal-study-card"><div class="gal-study-title">Study notes</div>${study.why?`<div class="gal-study-body">${esc(study.why)}</div>`:''}${notesHTML(study.notes,completeLesson(study))}</div>
       </div>
     </div>${relHTML}
   </div>`;
@@ -3518,6 +3529,7 @@ function renderGalleryDetail(id){ clearTimers&&clearTimers();
   stage.querySelectorAll('[data-open2]').forEach(c=>c.onclick=()=>route('gallery/'+c.dataset.open2));
   { const gs=document.getElementById('galshare'); if(gs) gs.onclick=()=>shareWork(it,'galshare'); }
   window.scrollTo(0,0);
+  redrawWithNotes([it.id],()=>renderGalleryDetail(id));
 }
 function qaCardHTML(id){ const it=qaResolve(id);
   if(!it) return `<div class="sheet" style="padding:30px">QA: work not found — <code>${esc(id)}</code></div>`;
@@ -3528,11 +3540,11 @@ function qaCardHTML(id){ const it=qaResolve(id);
   return `<div class="sheet" style="margin-bottom:18px">
     <div style="padding:10px 24px;background:#fde047;color:#111;font-weight:700;letter-spacing:.04em">QA PREVIEW · ${esc(id)} · not a real round</div>
     <div class="revealgrid"><div>
-      <div style="position:relative" class="plate"><img class="art" data-zoom="${esc(it.img)}" src="${esc(displaySrc(it.img))}" alt="${esc(it.title)}" onerror="imgFail(this)">${marks}${saveBtnHTML(it.id)}</div>
+      <div style="position:relative" class="plate"${completeLesson(study)?' data-exact-pins="true"':''}><img class="art" data-zoom="${esc(it.img)}" src="${esc(displaySrc(it.img))}" alt="${esc(it.title)}" onerror="imgFail(this)">${marks}${saveBtnHTML(it.id)}</div>
       <div class="worktitle-row"><div class="worktitle">${esc(it.title)}</div></div>${histTitleHTML(it)}
       <div style="padding:6px 0 4px">${fact("ARTIST",artistDisplay(it)||"Unknown / anonymous")}${fact("DATE",dateLine(it))}${fact("ORIGIN",it.place||"")}${fact(styleKindLabel(it),it.style||"—")}${fact("MEDIUM",it.medium||"")}</div>
     </div>
-    <div><div class="kick">STUDY NOTE &middot; TEACH ME</div><p style="font-size:17px">${esc(study.why)}</p>${notesHTML(study.notes)}</div>
+    <div><div class="kick" style="margin-bottom:12px">STUDY NOTE &middot; TEACH ME</div>${study.why?`<p style="font-size:17px">${esc(study.why)}</p>`:''}${notesHTML(study.notes,completeLesson(study))}</div>
     </div></div>`;
 }
 function qaWireAndDeclutter(stage){
@@ -3542,10 +3554,10 @@ function qaWireAndDeclutter(stage){
     b.onclick=()=>{ const a=b.nextElementSibling, open=a.hasAttribute('hidden'); if(open){a.removeAttribute('hidden');b.setAttribute('aria-expanded','true');track('guide_open',{});}else{a.setAttribute('hidden','');b.setAttribute('aria-expanded','false');} }; });
   declutterPlate(stage);
 }
-function qaView(id){ const stage=document.getElementById('stage'); stage.innerHTML=qaCardHTML(id); qaWireAndDeclutter(stage); }
+function qaView(id){ const stage=document.getElementById('stage'); stage.innerHTML=qaCardHTML(id); qaWireAndDeclutter(stage); redrawWithNotes([qaResolve(id)?.id||id],()=>qaView(id)); }
 function qaViewMany(ids){ const stage=document.getElementById('stage');
   stage.innerHTML=`<div class="mono" style="padding:8px 4px 14px;color:var(--muted);font-size:12px">QA PREVIEW · ${ids.length} works · not real rounds</div>`+ids.map(qaCardHTML).join('');
-  qaWireAndDeclutter(stage); }
+  qaWireAndDeclutter(stage); redrawWithNotes(ids.map(id=>qaResolve(id)?.id||id),()=>qaViewMany(ids)); }
 // ---------- shareable per-work page (public reveal for ANY work; ?w=<id>) ----------
 function shareWorkURL(id){ return `${location.origin}/?w=${encodeURIComponent(id)}`; }
 function shareWork(it, btnId){ const url=shareWorkURL(it.id); const text=`${it.title}${it.artist?' — '+it.artist:''} · on Gesso`;
@@ -3561,12 +3573,12 @@ function renderWorkPage(id){ clearTimers&&clearTimers(); const it=qaResolve(id),
   const fact=(k,v)=>v?`<div style="display:flex;gap:12px;margin:2px 0"><b style="color:var(--accent);min-width:88px;font-size:12px">${k}</b><span class="mono">${esc(v)}</span></div>`:'';
   stage.innerHTML=`${header(0,-1,false)}<div class="sheet" style="margin-bottom:18px">
     <div class="revealgrid"><div>
-      <div style="position:relative" class="plate"><img class="art" data-zoom="${esc(it.img)}" src="${esc(displaySrc(it.img))}" alt="${esc(it.title)}" onerror="imgFail(this)">${marks}${saveBtnHTML(it.id)}</div>
+      <div style="position:relative" class="plate"${completeLesson(study)?' data-exact-pins="true"':''}><img class="art" data-zoom="${esc(it.img)}" src="${esc(displaySrc(it.img))}" alt="${esc(it.title)}" onerror="imgFail(this)">${marks}${saveBtnHTML(it.id)}</div>
       <div class="worktitle-row"><div class="worktitle">${esc(it.title)}</div></div>${histTitleHTML(it)}
       <div style="padding:6px 0 4px">${fact("ARTIST",artistDisplay(it)||"Unknown / anonymous")}${fact("DATE",dateLine(it))}${fact("ORIGIN",it.place||it.region)}${fact(styleKindLabel(it),it.style)}${fact("MEDIUM",it.medium)}${fact("HELD AT",museumLine(it))}</div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><button type="button" id="sharework" class="btn2">Share this work</button><a class="btn2" href="${sourceURL(it)}" target="_blank" rel="noopener">View at source &rarr;</a></div>
     </div>
-    <div><div class="kick">STUDY NOTE &middot; TEACH ME</div><p style="font-size:17px">${esc(study.why)}</p>${notesHTML(study.notes)}${guideHTML(study.guide)}
+    <div><div class="kick" style="margin-bottom:12px">STUDY NOTE &middot; TEACH ME</div>${study.why?`<p style="font-size:17px">${esc(study.why)}</p>`:''}${notesHTML(study.notes,completeLesson(study))}${guideHTML(study.guide,completeLesson(study))}
       <div style="margin-top:22px"><a class="btn" href="/" style="text-decoration:none">Play today&rsquo;s Gesso &rarr;</a></div>
     </div>
   </div></div>`;
@@ -3574,9 +3586,10 @@ function renderWorkPage(id){ clearTimers&&clearTimers(); const it=qaResolve(id),
   const sb=document.getElementById('sharework'); if(sb) sb.onclick=()=>shareWork(it,'sharework');
   try{ document.title=`${it.title} · Gesso`; }catch{}
   window.scrollTo(0,0);
+  redrawWithNotes([it.id],()=>renderWorkPage(id));
 }
 function showReveal(i){ renderReveal(results[i], i); } // review-only nav to an already-submitted round
-function renderReveal(r,ri,push=true){
+function renderReveal(r,ri,push=true,again=false){
   if(ri==null)ri=results.indexOf(r); const liveRound=results.length-1; // ri = round being viewed; liveRound = latest submitted
   // Each reveal (notes page) is its own history entry, so the BROWSER back button pages back through the
   // notes to re-read them (mirrors the in-app "← Back to review" button). Skipped for daily replays/infinite.
@@ -3586,7 +3599,7 @@ function renderReveal(r,ri,push=true){
   const perfect = r.coreCats.length && r.coreCats.every(c=>r.cells[c].pts===MAX_CAT);
   const masterpiece = perfect && r.cells.artist && r.cells.artist.pts===MAX_CAT; // perfect + nailed the artist
   const glossName=(it.style&&it.styleKind)?it.style:null; // any styled work (movement / culture / period / school…) links to its glossary entry
-  if(glossName&&!infinite&&!runArchive)bumpGlossary(glossName);
+  if(glossName&&!infinite&&!runArchive&&!again)bumpGlossary(glossName);
   const glossMeta=glossName?movementMeta(glossName):null;
   const banner=r.coreCats.map(c=>{const f=r.cells[c].pts/MAX_CAT;
     return `<div class="swatch">${swatchBox(f)}<div class="lb">${iconHTML(c)}${catShort(c,it)}</div></div>`;}).join('')
@@ -3600,7 +3613,7 @@ function renderReveal(r,ri,push=true){
   // v2 unified notes (pinned items lead with the observation + carry image-pin coords); v1 falls back to cues+hotspots+guide
   const notesV2 = Array.isArray(study.notes) && study.notes.length ? study.notes : null;
   const pinNotes = notesV2 ? study.notes.map((n,i)=>({...n,i})).filter(n=>n.x!=null&&n.y!=null) : null;
-  const why=esc(study.why).replace(/\b(Dutch Golden Age|Renaissance|Baroque|Impressionism|Post-Impressionism|ukiyo-e)\b/,'<strong>$1</strong>'); // esc() first, then add the one trusted <strong> highlight
+  const why=esc(study.why||'').replace(/\b(Dutch Golden Age|Renaissance|Baroque|Impressionism|Post-Impressionism|ukiyo-e)\b/,'<strong>$1</strong>'); // esc() first, then add the one trusted <strong> highlight
   const firstSentence=(()=>{ const w=(study.why||'').trim(); if(!w)return ''; const d=w.indexOf('. '); return d>-1?w.slice(0,d+1):w; })(); // teaser sentence for the below-image info panel
   const ml=masteryLine();
   document.getElementById('stage').innerHTML=`${header(results.length,ri,true)}<div class="sheet"><div class="roundwrap">${railHTML(results.length,ri)}<div class="roundbody">
@@ -3613,7 +3626,7 @@ function renderReveal(r,ri,push=true){
     </div><div class="swatchrow">${banner}</div></div>
     <div class="revealgrid">
       <div>
-        <div style="position:relative" class="plate"><div class="imgloader"><i></i><i></i><i></i></div><img class="art" data-zoom="${esc(it.img)}" src="${esc(displaySrc(it.img))}" alt="${esc(it.title)}" onload="this.previousElementSibling.remove()" onerror="imgFail(this)"/><span class="filed">FILED &check;</span>${saveBtnHTML(it.id)}${pinNotes?(pinNotes.length?`<div class="lookmarks">${pinNotes.map(n=>`<button class="lookmark" style="top:${n.y}%;left:${n.x}%" data-note="${n.i}" title="${esc(n.head||'')}">${n.i+1}</button>`).join('')}</div>`:visionMarks(it)):((HOTSPOTS[it.id]||[]).length?`<div class="lookmarks">${HOTSPOTS[it.id].map(h=>`<button class="lookmark" style="top:${h.y}%;left:${h.x}%" data-cue="${(h.n||1)-1}" title="${esc((study.cues||[])[(h.n||1)-1]||'')}">${h.n||1}</button>`).join('')}</div>`:'')}</div>
+        <div style="position:relative" class="plate"${completeLesson(study)?' data-exact-pins="true"':''}><div class="imgloader"><i></i><i></i><i></i></div><img class="art" data-zoom="${esc(it.img)}" src="${esc(displaySrc(it.img))}" alt="${esc(it.title)}" onload="this.previousElementSibling.remove()" onerror="imgFail(this)"/><span class="filed">FILED &check;</span>${saveBtnHTML(it.id)}${pinNotes?(pinNotes.length?`<div class="lookmarks">${pinNotes.map(n=>`<button class="lookmark" style="top:${n.y}%;left:${n.x}%" data-note="${n.i}" title="${esc(n.head||'')}">${n.i+1}</button>`).join('')}</div>`:visionMarks(it)):((HOTSPOTS[it.id]||[]).length?`<div class="lookmarks">${HOTSPOTS[it.id].map(h=>`<button class="lookmark" style="top:${h.y}%;left:${h.x}%" data-cue="${(h.n||1)-1}" title="${esc(hotspotText(study,h))}">${h.n||1}</button>`).join('')}</div>`:'')}</div>
         <div class="worktitle-row"><div class="worktitle">${esc(it.title)}</div></div>${histTitleHTML(it)}
         ${firstSentence?`<div class="workblurb">${esc(firstSentence)}</div>`:''}
         <div style="margin-top:12px;display:flex;flex-direction:column;gap:9px">
@@ -3645,10 +3658,10 @@ function renderReveal(r,ri,push=true){
         <div class="study-notes">
           ${contextHTML(it)}
           <div class="study-notes-label" style="font:700 11px 'Manrope',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);margin-bottom:14px">Study notes</div>
-          ${notesV2 ? `${notesHTML(study.notes)}` : `${study.cues&&study.cues.length?`<div>${study.cues.map((c,i)=>`<div class="cue"><span class="num">${i+1}</span><span class="tx">${esc(c)}</span></div>`).join('')}</div>`:''}`}
+          ${notesV2 ? `${notesHTML(study.notes,completeLesson(study))}` : `${study.cues&&study.cues.length?`<div>${study.cues.map((c,i)=>`<div class="cue"><span class="num">${i+1}</span><span class="tx">${esc(c)}</span></div>`).join('')}</div>`:''}`}
         </div>
         <div class="study-guide">
-          ${(Array.isArray(study.guide)&&study.guide.length)?`<div class="study-guide-label" style="font:700 11px 'Manrope',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);margin-bottom:14px">Follow-up questions &middot; ${study.guide.length}</div>${guideHTML(study.guide)}`:''}
+          ${(Array.isArray(study.guide)&&study.guide.length)?`<div class="study-guide-label" style="font:700 11px 'Manrope',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);margin-bottom:14px">Follow-up questions &middot; ${study.guide.length}</div>${guideHTML(study.guide,completeLesson(study))}`:''}
         </div>
       </div>
       ${ml?`<div class="mastery"><span style="font:700 10px 'Manrope',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)">Your mastery</span><span>${ml}</span></div>`:''}
@@ -3659,6 +3672,7 @@ function renderReveal(r,ri,push=true){
   </div></div></div>`;
   countUps();
   setupReportFlow(it,study);
+  redrawWithNotes([it.id],()=>renderReveal(r,ri,false,true));
   declutterPlate(document.getElementById('stage')); // keep look-closer markers from stacking
   if(perfect)setTimeout(()=>paintBurst(document.getElementById('revbanner')),80);
   // look-closer pins → v2: open+scroll the matching note row; v1: flash the matching cue
@@ -3680,7 +3694,7 @@ function renderReveal(r,ri,push=true){
     // for works with no pins, so the reveal never opens completely empty.
     { const notes=[...document.querySelectorAll('.study-notes .agq')];
       const anchored=notes.filter(b=>b.querySelector('.pinnum'));
-      (anchored.length?anchored:notes.slice(0,3)).forEach(b=>{ b.setAttribute('aria-expanded','true'); if(b.nextElementSibling)b.nextElementSibling.hidden=false; }); }
+      (completeLesson(study)?notes:anchored.length?anchored:notes.slice(0,3)).forEach(b=>{ b.setAttribute('aria-expanded','true'); if(b.nextElementSibling)b.nextElementSibling.hidden=false; }); }
   }
   // reveal map
   const rm=L.map('revmap',{worldCopyJump:true,zoomControl:false,attributionControl:false,scrollWheelZoom:false,dragging:false,doubleClickZoom:false}).setView([30,10],2);

@@ -37,6 +37,15 @@ const add=(arr,cat,p,note)=>arr.push(`[${cat}] ${(p.title||"?").slice(0,40)} —
 let DL_EXEMPT=new Set(); try{ DL_EXEMPT=new Set(Object.keys(JSON.parse(readFileSync("data/date-lifespan-exempt.json","utf8")))); }catch{}
 const dateLifeBacklog=[]; let lifespanUncovered=0;
 
+// ONE ARTIST, ONE LIFETIME: life dates are baked per work, so the same artist could carry two sets (Leonardo born 1435
+// on one painting, 1452 on twenty). Any artist whose works disagree has a wrong date on at least one of them.
+{ const lives=new Map();
+  for(const p of pool){ if(!isNamedArtist(p.artist)||(p.born==null&&p.died==null)) continue;
+    const m=lives.get(p.artist)||lives.set(p.artist,new Map()).get(p.artist), k=`${p.born??"?"}–${p.died??"?"}`; (m.get(k)||m.set(k,[]).get(k)).push(p); }
+  const NAMESAKES=new Set(["Samuel Colman"]); // two real painters: the American (1832–1920) and the one from Bristol (1780–1845)
+  for(const [who,m] of lives) if(m.size>1&&!NAMESAKES.has(who)){ const odd=[...m.values()].sort((a,b)=>a.length-b.length)[0][0];
+    add(hard,"artist-two-lifetimes",odd,[...m].map(([k,w])=>`${k} ×${w.length}`).join(" vs ")); } }
+
 for(const p of pool){
   // INVISIBLE-WORK guard: a work with an image but no cats is silently dropped by the game's runtime
   // POOL filter (x.img && x.cats) — it never appears anywhere. That's a bug UNLESS the work is

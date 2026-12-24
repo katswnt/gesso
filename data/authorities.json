@@ -1866,7 +1866,7 @@
     "kinds": [
       "culture"
     ],
-    "works": 14,
+    "works": 15,
     "authorities": {
       "aat": {
         "id": "300106643",
@@ -2415,7 +2415,7 @@
       "culture",
       "movement"
     ],
-    "works": 47,
+    "works": 46,
     "authorities": {
       "aat": {
         "id": "300106643",
@@ -4299,7 +4299,7 @@
       "movement",
       "school"
     ],
-    "works": 9,
+    "works": 11,
     "authorities": {
       "aat": {
         "id": "300018997",
@@ -7983,7 +7983,7 @@
     "kinds": [
       "culture"
     ],
-    "works": 7,
+    "works": 4,
     "authorities": {
       "aat": {
         "id": "300380386",
@@ -8820,6 +8820,27 @@
         "match": "base",
         "inFacet": true,
         "dates": "1600–2000"
+      },
+      "wikidata": null,
+      "tkLabel": null
+    },
+    "canonical": "aat",
+    "note": "",
+    "constructType": null
+  },
+  "Western Indian school": {
+    "label": "Western Indian school",
+    "kinds": [
+      "school",
+      "culture"
+    ],
+    "works": 3,
+    "authorities": {
+      "aat": {
+        "id": "300019057",
+        "pref": "Western Indian",
+        "match": "base",
+        "inFacet": true
       },
       "wikidata": null,
       "tkLabel": null
@@ -11958,27 +11979,6 @@
         "match": "base",
         "inFacet": true,
         "dates": "1658–1866"
-      },
-      "wikidata": null,
-      "tkLabel": null
-    },
-    "canonical": "aat",
-    "note": "",
-    "constructType": null
-  },
-  "Western Indian school": {
-    "label": "Western Indian school",
-    "kinds": [
-      "school",
-      "culture"
-    ],
-    "works": 2,
-    "authorities": {
-      "aat": {
-        "id": "300019057",
-        "pref": "Western Indian",
-        "match": "base",
-        "inFacet": true
       },
       "wikidata": null,
       "tkLabel": null
