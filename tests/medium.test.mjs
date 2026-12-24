@@ -67,5 +67,9 @@ for(const [input, expected] of CASES){
   if(a!==b){ fail++; console.error(`  ✗ DRIFT: lib("${input}")=${a} but client=${b}`); }
   else pass++;
 }
+// Both copies must also agree on every material the catalogue really uses.
+{ const { readGlobal } = await import('../scripts/lib/static-module.mjs');
+  for(const m of new Set(readGlobal('data/pool.js','ARTEFACTUM_POOL').map(p=>p.medium).filter(Boolean)))
+    if(libSimplify(m)===clientSimplify(m)) pass++; else { fail++; console.error(`  ✗ DRIFT on catalogue material "${m}": lib=${libSimplify(m)} client=${clientSimplify(m)}`); } }
 console.log(`\nmedium.test: ${pass} passed, ${fail} failed`);
 if(fail) process.exit(1);

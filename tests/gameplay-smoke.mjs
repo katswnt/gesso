@@ -91,6 +91,19 @@ for (const [label, w] of [["placeNA",placeNA],["cultureYr",cultureYr],["superReg
   pass++;
 }
 
+// a question that is not asked has no control on the page, so nothing may reach for it (a stubbed page hides that)
+{
+  const real = document.getElementById; let page = "";
+  const stage = new Proxy(NODE, { get:(t,p)=>p==="innerHTML"?page:t[p], set:(_t,p,v)=>{ if(p==="innerHTML") page=String(v); return true; } });
+  document.getElementById = id => id==="stage" ? stage : page && !page.includes(`id="${id}"`) ? null : real(id);
+  for (const c of ["when","where","medium","style","artist"]) {
+    const w = { ...normal, cats: normal.cats.filter(x=>x!==c) };
+    try { S.renderRound(w, "medium"); } catch(e){ fail(`renderRound() without "${c}"`, e); }
+    ok(page.includes("fieldlabel") && /class="ix">01</.test(page), `round without "${c}" still numbers its questions from 01`);
+  }
+  document.getElementById = real;
+}
+
 // full daily → recap: build a 5-work day that deliberately includes a place-NA / no-when work + edge cases
 {
   const day = [placeNA, cultureYr, superReg, anon, normal].filter(Boolean).slice(0,5);

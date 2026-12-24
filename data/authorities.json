@@ -5,7 +5,7 @@
       "movement",
       "period"
     ],
-    "works": 146,
+    "works": 145,
     "authorities": {
       "aat": {
         "id": "300445651",
@@ -33,7 +33,7 @@
     "kinds": [
       "movement"
     ],
-    "works": 127,
+    "works": 130,
     "authorities": {
       "aat": {
         "id": "300021508",
@@ -143,7 +143,7 @@
       "culture",
       "period"
     ],
-    "works": 52,
+    "works": 51,
     "authorities": {
       "aat": {
         "id": "300387753",
@@ -192,7 +192,7 @@
       "period",
       "culture"
     ],
-    "works": 24,
+    "works": 23,
     "authorities": {
       "aat": {
         "id": "300020101",
@@ -234,7 +234,7 @@
     "kinds": [
       "movement"
     ],
-    "works": 194,
+    "works": 191,
     "authorities": {
       "aat": {
         "id": "300021503",
@@ -435,7 +435,7 @@
       "movement",
       "period"
     ],
-    "works": 135,
+    "works": 133,
     "authorities": {
       "aat": {
         "id": "300021142",
@@ -478,7 +478,7 @@
       "movement",
       "period"
     ],
-    "works": 201,
+    "works": 203,
     "authorities": {
       "aat": {
         "id": "300021141",
@@ -905,7 +905,7 @@
       "culture",
       "period"
     ],
-    "works": 28,
+    "works": 29,
     "authorities": {
       "aat": {
         "id": "300018438",
@@ -1515,7 +1515,7 @@
       "culture",
       "period"
     ],
-    "works": 9,
+    "works": 8,
     "authorities": {
       "aat": {
         "id": "300021708",
@@ -1882,33 +1882,24 @@
     "note": "no confident institutional match; for Indigenous/community material prefer a community protocol (Local Contexts / TK Labels) over an institutional id — see docs/taxonomy.md",
     "constructType": null
   },
-  "Roman Egypt": {
-    "label": "Roman Egypt",
+  "Meroitic": {
+    "label": "Meroitic",
     "kinds": [
-      "culture",
-      "period"
+      "culture"
     ],
-    "works": 11,
+    "works": 1,
     "authorities": {
       "aat": {
-        "id": "300400836",
-        "pref": "Roman religion",
-        "match": "fuzzy-offfacet",
-        "inFacet": false
+        "id": "300015717",
+        "pref": "Meroitic (Kushite culture or period)",
+        "match": "norm",
+        "inFacet": true
       },
-      "wikidata": {
-        "qid": "Q105747936",
-        "label": "Roman Egypt Era",
-        "desc": "era of Egyptian history from 30 BC to 395 AD",
-        "p31": [
-          "Q11514315"
-        ],
-        "confident": true
-      },
+      "wikidata": null,
       "tkLabel": null
     },
-    "canonical": "wikidata",
-    "note": "Wikidata Q105747936 (era of Egyptian history from 30 BC to 395 AD)",
+    "canonical": "aat",
+    "note": "",
     "constructType": null
   },
   "New Kingdom": {
@@ -1939,7 +1930,7 @@
       "culture",
       "period"
     ],
-    "works": 24,
+    "works": 26,
     "authorities": {
       "aat": {
         "id": "300016688",
@@ -2024,6 +2015,35 @@
     },
     "canonical": "aat",
     "note": "",
+    "constructType": null
+  },
+  "Roman Egypt": {
+    "label": "Roman Egypt",
+    "kinds": [
+      "culture",
+      "period"
+    ],
+    "works": 10,
+    "authorities": {
+      "aat": {
+        "id": "300400836",
+        "pref": "Roman religion",
+        "match": "fuzzy-offfacet",
+        "inFacet": false
+      },
+      "wikidata": {
+        "qid": "Q105747936",
+        "label": "Roman Egypt Era",
+        "desc": "era of Egyptian history from 30 BC to 395 AD",
+        "p31": [
+          "Q11514315"
+        ],
+        "confident": true
+      },
+      "tkLabel": null
+    },
+    "canonical": "wikidata",
+    "note": "Wikidata Q105747936 (era of Egyptian history from 30 BC to 395 AD)",
     "constructType": null
   },
   "Luristan bronze": {
@@ -2227,7 +2247,7 @@
       "culture",
       "period"
     ],
-    "works": 7,
+    "works": 6,
     "authorities": {
       "aat": {
         "id": "300263282",
@@ -2395,7 +2415,7 @@
       "culture",
       "movement"
     ],
-    "works": 46,
+    "works": 47,
     "authorities": {
       "aat": {
         "id": "300106643",
@@ -3446,28 +3466,6 @@
     "note": "no confident institutional match; for Indigenous/community material prefer a community protocol (Local Contexts / TK Labels) over an institutional id — see docs/taxonomy.md",
     "constructType": null
   },
-  "Meiji era": {
-    "label": "Meiji era",
-    "kinds": [
-      "period",
-      "culture"
-    ],
-    "works": 4,
-    "authorities": {
-      "aat": {
-        "id": "300018567",
-        "pref": "Meiji",
-        "match": "norm",
-        "inFacet": true,
-        "dates": "1868–1912"
-      },
-      "wikidata": null,
-      "tkLabel": null
-    },
-    "canonical": "aat",
-    "note": "",
-    "constructType": null
-  },
   "Expressionism": {
     "label": "Expressionism",
     "kinds": [
@@ -3984,25 +3982,19 @@
     "note": "no confident institutional match; for Indigenous/community material prefer a community protocol (Local Contexts / TK Labels) over an institutional id — see docs/taxonomy.md",
     "constructType": null
   },
-  "Canaanite": {
-    "label": "Canaanite",
+  "Israelite": {
+    "label": "Israelite",
     "kinds": [
       "culture"
     ],
-    "works": 2,
+    "works": 1,
     "authorities": {
-      "aat": {
-        "id": "300020620",
-        "pref": "Canaanite (culture or style)",
-        "match": "norm",
-        "inFacet": true,
-        "dates": "1200"
-      },
+      "aat": null,
       "wikidata": null,
       "tkLabel": null
     },
-    "canonical": "aat",
-    "note": "",
+    "canonical": "none-adequate",
+    "note": "no confident institutional match; for Indigenous/community material prefer a community protocol (Local Contexts / TK Labels) over an institutional id — see docs/taxonomy.md",
     "constructType": null
   },
   "Assyrian": {
@@ -4323,6 +4315,27 @@
     "note": "",
     "constructType": null
   },
+  "Canaanite": {
+    "label": "Canaanite",
+    "kinds": [
+      "culture"
+    ],
+    "works": 1,
+    "authorities": {
+      "aat": {
+        "id": "300020620",
+        "pref": "Canaanite (culture or style)",
+        "match": "norm",
+        "inFacet": true,
+        "dates": "1200"
+      },
+      "wikidata": null,
+      "tkLabel": null
+    },
+    "canonical": "aat",
+    "note": "",
+    "constructType": null
+  },
   "Mangbetu": {
     "label": "Mangbetu",
     "kinds": [
@@ -4462,7 +4475,7 @@
       "culture",
       "period"
     ],
-    "works": 49,
+    "works": 47,
     "authorities": {
       "aat": {
         "id": "300020399",
@@ -4786,7 +4799,7 @@
     "kinds": [
       "culture"
     ],
-    "works": 2,
+    "works": 1,
     "authorities": {
       "aat": {
         "id": "300016364",
@@ -5558,7 +5571,7 @@
       "culture",
       "tradition"
     ],
-    "works": 8,
+    "works": 9,
     "authorities": {
       "aat": {
         "id": "300016356",
@@ -5880,7 +5893,7 @@
     "kinds": [
       "culture"
     ],
-    "works": 2,
+    "works": 1,
     "authorities": {
       "aat": {
         "id": "300019494",
@@ -5923,6 +5936,21 @@
     },
     "canonical": "wikidata",
     "note": "Wikidata Q714601 (period of ancient Egyptian history)",
+    "constructType": null
+  },
+  "Migration period": {
+    "label": "Migration period",
+    "kinds": [
+      "period"
+    ],
+    "works": 1,
+    "authorities": {
+      "aat": null,
+      "wikidata": null,
+      "tkLabel": null
+    },
+    "canonical": "none-adequate",
+    "note": "no confident institutional match; for Indigenous/community material prefer a community protocol (Local Contexts / TK Labels) over an institutional id — see docs/taxonomy.md",
     "constructType": null
   },
   "Urartian": {
@@ -8122,6 +8150,28 @@
     },
     "canonical": "none-adequate",
     "note": "no confident institutional match; for Indigenous/community material prefer a community protocol (Local Contexts / TK Labels) over an institutional id — see docs/taxonomy.md",
+    "constructType": null
+  },
+  "Meiji era": {
+    "label": "Meiji era",
+    "kinds": [
+      "culture",
+      "period"
+    ],
+    "works": 3,
+    "authorities": {
+      "aat": {
+        "id": "300018567",
+        "pref": "Meiji",
+        "match": "norm",
+        "inFacet": true,
+        "dates": "1868–1912"
+      },
+      "wikidata": null,
+      "tkLabel": null
+    },
+    "canonical": "aat",
+    "note": "",
     "constructType": null
   },
   "Iznik revival": {
@@ -12844,26 +12894,6 @@
     },
     "canonical": "none-adequate",
     "note": "no confident institutional match; for Indigenous/community material prefer a community protocol (Local Contexts / TK Labels) over an institutional id — see docs/taxonomy.md",
-    "constructType": null
-  },
-  "Meroitic": {
-    "label": "Meroitic",
-    "kinds": [
-      "(movements-map-only)"
-    ],
-    "works": 0,
-    "authorities": {
-      "aat": {
-        "id": "300015717",
-        "pref": "Meroitic (Kushite culture or period)",
-        "match": "norm",
-        "inFacet": true
-      },
-      "wikidata": null,
-      "tkLabel": null
-    },
-    "canonical": "aat",
-    "note": "",
     "constructType": null
   },
   "Malwa school": {

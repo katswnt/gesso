@@ -18,7 +18,7 @@ const COUNTRY_NAMES = new Set((readGlobal("data/countries.js","ARTEFACTUM_COUNTR
 let fame={}; try{ const f=readFileSync("data/fame.js","utf8"); fame=JSON.parse(f.slice(f.indexOf("{"),f.lastIndexOf("}")+1)); }catch{}
 const fa = p => fame[p.id]!=null?fame[p.id]:(p.fame||0);
 
-const BUCKETS = new Set(["Oil paint","Tempera","Fresco","Watercolor","Ink","Drawing","Woodblock print","Bronze","Steel","Iron","Metal","Copper","Marble","Stone","Wood","Ivory","Jade","Ceramic","Glass","Textile","Gold","Silver","Lacquer","Photograph","Mixed media","Leather","Wax","Beadwork","Engraving","Lithograph"]);
+const BUCKETS = new Set(["Oil paint","Tempera","Fresco","Watercolor","Ink","Drawing","Woodblock print","Bronze","Steel","Iron","Metal","Copper","Marble","Stone","Wood","Ivory","Jade","Ceramic","Glass","Textile","Gold","Silver","Lacquer","Photograph","Mixed media","Leather","Wax","Beadwork","Engraving","Lithograph","Plaster","Bone","Shell","Horn","Encaustic","Plastic"]);
 
 const PD_OK = new Set(["wd:Q1960268"]); // Steichen, The Pond—Moonlight (1904, US-PD by publication)
 // STRUCTURAL copyright guard: isInCopyright (below) is a hand-maintained artist DENYLIST — incomplete by design,
@@ -57,8 +57,8 @@ for(const p of pool){
   if(p.img && /upload\.wikimedia\.org\/wikipedia\/commons\/thumb/.test(p.img)) add(hard,"fragile-thumb-url",p,"hardcoded Commons thumbnail — run scripts/normalize-images.mjs (→ Special:FilePath)");
   // NON-HTTPS image: the site is https (mixed-content → the image won't load for players) AND the G-03 broker is
   // HTTPS-only (vision can never fetch it, so the vision pipeline would loop on it). Surfaced here so the class is
-  // TRACKED every run and the offending image gets rehosted to https. WARN (doesn't block deploy of existing works).
-  if(p.img && /^http:\/\//i.test(p.img)) add(warn,"non-https-image",p,"http:// image — rehost to https (mixed-content on the live site; unfetchable by the vision broker)");
+  // BLOCKED: every image must be https.
+  if(p.img && /^http:\/\//i.test(p.img)) add(hard,"non-https-image",p,"http:// image — rehost to https (mixed-content on the live site; unfetchable by the vision broker)");
   // MEDIUM: simplified value must be a real bucket (else it leaks as a junk guess-option)
   if(p.medium){ const ms=simplifyMedium(p.medium); if(ms && !BUCKETS.has(ms)){
     if(ms.split(" ").length>2 || /album|scroll|sheet|folio|volume|first of|\bpage\b|untitled|reformatted|fragment/i.test(ms)) add(hard,"medium-junk",p,`"${ms}"`);
@@ -66,11 +66,11 @@ for(const p of pool){
   if(p.medium && /^[a-z]/.test(p.medium)) add(hard,"medium-lowercase",p,`"${p.medium}"`);
   // DATE vs ARTIST LIFESPAN (baked born/died from scripts/build-lifespans.mjs): a named artist can't have made
   // a work before ~age 8 or after death — catches impossible dates AND the mounter/copyist attribution class.
-  // WARN not HARD: copies-of-older-masters, albums dated to compilation, and imperfect WD lifespans make a hard
-  // block unsafe (the ewer taught us this); this surfaces a review backlog. See tasks/provenance-gates-plan.md.
+  // HARD: the backlog is cleared. Fix the date, the lifespan or the credit ("after X"); a real exception goes in
+  // data/date-lifespan-exempt.json with its reason.
   if(p.y!=null && (p.born!=null||p.died!=null) && Array.isArray(p.cats) && p.cats.includes("when") && !DL_EXEMPT.has(p.id)
      && ((p.born!=null && p.y < p.born+8) || (p.died!=null && p.y > p.died+5))){
-    add(warn,"date-outside-lifespan",p,`y${p.y} vs artist ${p.born??"?"}–${p.died??"?"}`);
+    add(hard,"date-outside-lifespan",p,`y${p.y} vs artist ${p.born??"?"}–${p.died??"?"}`);
     dateLifeBacklog.push({id:p.id,title:p.title,artist:p.artist,y:p.y,born:p.born,died:p.died});
   }
   // COVERAGE METER: a named-artist work scoring WHEN with no baked lifespan can't be date-checked at all —

@@ -109,11 +109,11 @@ export const isInCopyright = artist => IC_ARTISTS.test(String(artist||""));
 // Player-facing medium → coarse family (used for "same family" partial credit + distractor selection).
 export const MED_FAMILY = {
   // split out of the old catch-all "paint": paintings, drawings, and prints are no longer mutual 50%-givers
-  "Oil paint":"paint","Tempera":"paint","Fresco":"paint","Watercolor":"paint","Ink":"paint",
+  "Oil paint":"paint","Tempera":"paint","Encaustic":"paint","Fresco":"paint","Watercolor":"paint","Ink":"paint",
   "Drawing":"draw",
   "Woodblock print":"print","Engraving":"print","Lithograph":"print",
-  "Bronze":"sculpt","Copper":"sculpt","Marble":"sculpt","Stone":"sculpt","Wood":"sculpt","Ivory":"sculpt","Jade":"sculpt",
-  "Ceramic":"craft","Glass":"craft","Textile":"craft","Gold":"craft","Silver":"craft","Lacquer":"craft","Photograph":"craft","Mixed media":"craft"
+  "Bronze":"sculpt","Copper":"sculpt","Marble":"sculpt","Stone":"sculpt","Plaster":"sculpt","Wood":"sculpt","Ivory":"sculpt","Bone":"sculpt","Jade":"sculpt",
+  "Ceramic":"craft","Glass":"craft","Shell":"craft","Textile":"craft","Gold":"craft","Silver":"craft","Lacquer":"craft","Photograph":"craft","Mixed media":"craft"
 };
 
 // Collapse a verbose catalogue medium string into one guessable bucket. ORDER MATTERS: a paint/print/
@@ -130,33 +130,31 @@ export function simplifyMedium(s){
     return fallback ? fallback.charAt(0).toUpperCase() + fallback.slice(1) : "";
   };
   // Bucket a single material phrase → canonical medium (or "" if nothing matches). Same rule order as before.
-  const bucketOf = chunk => {
-    const t = " " + String(chunk).toLowerCase() + " ";
-    if(/\boil\b/.test(t))return "Oil paint"; if(/tempera|distemper/.test(t))return "Tempera"; if(/fresco/.test(t))return "Fresco";
-    if(/water-?colou?r|gouache/.test(t))return "Watercolor";
-    if(/photograph|gelatin|albumen|daguerreotype|collotype|platinum print|palladium print|carbon print|collodion|heliograph|calotype|tintype|ambrotype|cyanotype|autochrome|ferrotype|salt print/.test(t))return "Photograph"; // BEFORE the generic print rule (a "gelatin silver print" is a photo, not a woodblock); incl. early processes (heliograph=Niépce's first photo, on a pewter plate)
-    if(/lithograph/.test(t))return "Lithograph"; // Western planographic print
-    if(/engrav|\betch|drypoint|aquatint|mezzotint|intaglio/.test(t))return "Engraving"; // Western intaglio print (NOT East-Asian woodblock)
-    if(/woodcut|woodblock|screenprint|silkscreen|offset print|offset printing|printed matter|\bprint\b/.test(t))return "Woodblock print";
-    if(/\bink\b/.test(t))return "Ink"; if(/chalk|charcoal|graphite|pencil|pastel|drawing|tracing|cartoon/.test(t))return "Drawing";
+  const bucketOf=chunk=>{const t=" "+String(chunk).toLowerCase()+" ";
+    if(/\boil\b/.test(t))return "Oil paint"; if(/encaustic/.test(t))return "Encaustic"; if(/tempera|distemper/.test(t))return "Tempera"; if(/fresco|wall[- ]painting|\bmural\b|painting on plaster/.test(t))return "Fresco";
+    if(/water-?colou?r|gouache|body-?colou?r/.test(t))return "Watercolor";
+    if(/photograph|photogravure|nitrate negative|gelatin|albumen|daguerreotype|collotype|platinum print|palladium print|carbon print|collodion|heliograph|calotype|tintype|ambrotype|cyanotype|autochrome|ferrotype|salt print/.test(t))return "Photograph"; // BEFORE the generic print rule (a "gelatin silver print" is a photo, not a woodblock); incl. early processes (heliograph=Niépce's first photo, on a pewter plate)
+    if(/lithograph/.test(t))return "Lithograph";
+    if(/engrav|\betch|drypoint|aquatint|mezzotint|intaglio/.test(t))return "Engraving";
+    if(/woodcut|woodblock|\bwallpaper\b|screenprint|silkscreen|offset print|offset printing|printed matter|\bprint\b/.test(t))return "Woodblock print";
+    if(/\bink\b/.test(t))return "Ink"; if(/chalk|charcoal|graphite|pencil|pastel|crayon|cont[eé]|drawing|tracing|cartoon/.test(t))return "Drawing";
     if(/marble/.test(t))return "Marble"; if(/jade|nephrite/.test(t))return "Jade";
-    if(/terracotta|porcelain|stoneware|earthenware|eartheneware|faience|fritware|pottery|ceramic|celadon ware|\bclay\b/.test(t))return "Ceramic";
-    if(/lacquer|maki-e/.test(t))return "Lacquer";
-    // ivory the carving material — NOT "ivory black" (a pigment) or "ivory wove/laid paper" (a paper colour).
-    if((/\bivory\b/.test(t) && !/ivory\s*black|paper/.test(t)) || /\btusk\b|^\s*bone\s*$/.test(t))return "Ivory";
-    if(/glass|enamel|cloisonn/.test(t))return "Glass";
+    if(/terracotta|stone-?\s?paste|porcelain|stoneware|earthenware|eartheneware|faience|fritware|pottery|ceramic|celadon ware|\bclay\b/.test(t))return "Ceramic";
+    if(/lacquer|maki-e/.test(t))return "Lacquer"; if((/\bivory\b/.test(t) && !/ivory\s*black|paper/.test(t)) || /\btusk\b/.test(t))return "Ivory"; if(/\bbone\b|whalebone/.test(t))return "Bone"; if(/glass|enamel|cloisonn/.test(t))return "Glass";
     if(/vermeil/.test(t))return "Silver"; // vermeil = gilt silver → base material is silver
-    if(/\bgold\b|gilt|gild|electrum/.test(t))return "Gold"; if(/silver/.test(t))return "Silver";
+    if(/\bgold\b|electrum/.test(t))return "Gold"; if(/silver/.test(t))return "Silver"; // solid gold/silver only — surface gilding handled after base metals
     if(/\bcopper\b/.test(t))return "Copper";
     if(/bronze|brass/.test(t))return "Bronze"; // brass (copper-zinc) reads as bronze-family; guessable
     if(/\bsteel\b/.test(t))return "Steel"; if(/\biron\b/.test(t))return "Iron"; // ferrous — NOT bronze (swords, ironwork, etching plates)
-    if(/pewter|\btin\b|\blead\b|nickel|\bmetal\b/.test(t))return "Metal"; // rare soft/unspecified base metals
-    if(/silk|cotton|\bwool\b|linen|textile|tapestry|embroider|velvet|cloth|canvas|flax|raffia|fiber|fibre|carpet|thread|hessian/.test(t))return "Textile";
-    if(/limestone|sandstone|granite|alabaster|steatite|soapstone|basalt|quartzite|greywacke|graywacke|granodiorite|diorite|gabbro|travertine|schist|serpentin(?:e|ite)|porphyry|gneiss|dolomite|calcite|gypsum|chlorite|argillite|malachite|fluorite|carnelian|lapis lazuli|chalcedony|quartz|chert|flint|andesite|dacite|feldspathoid|rock crystal|pietra serena|diamond|plaster|stucco|magnesite|\btuff\b|\bstone\b/.test(t))return "Stone";
-    if(/lacquer|wood|panel|\boak\b|\bpine\b|walnut|bamboo|sugi|sycamore|sycomore|olive.?pit|fruit.?stone|nutshell|coquilla|\bnut\b|coconut|living tree/.test(t))return "Wood";
+    if(/pewter|\btin\b|\blead\b(?!-| glaze)|nickel|\bmetal\b/.test(t))return "Metal"; // rare soft/unspecified base metals
+    if(/gilt|gild/.test(t))return "Gold"; // gilded object with no structural metal named (e.g. giltwood, gesso+gilding)
+    if(/silk|muka|harakeke|\btwine\b|cotton|\bwool\b|linen|textile|tapestry|embroider|velvet|cloth|canvas|flax|raffia|fiber|fibre|carpet|thread|hessian/.test(t))return "Textile";
+    if(/plaster|stucco/.test(t))return "Plaster"; // cast or modeled, not cut from stone
+    if(/limestone|sandstone|granite|alabaster|steatite|soapstone|basalt|quartzite|greywacke|graywacke|granodiorite|diorite|gabbro|travertine|schist|serpentin(?:e|ite)|porphyry|gneiss|dolomite|calcite|gypsum|chlorite|argillite|malachite|fluorite|carnelian|lapis lazuli|chalcedony|quartz|chert|flint|jasper|greenstone|pounamu|andesite|dacite|feldspathoid|rock crystal|pietra serena|diamond|magnesite|\btuff\b|\bstone\b/.test(t))return "Stone";
+    if(/lacquer|wood|panel|\boak\b|\bpine\b|walnut|bamboo|sugi|sycamore|sycomore|olive.?pit|fruit.?stone|nutshell|coquilla|\bnut\b|coconut|living tree|cassia|fistula|teak|ebony|mahogany|rosewood|boxwood|sandalwood|ironwood|hardwood|linden|\bcedar\b|cypress|\bbirch\b|\bbeech\b|chestnut|dalbergia|shorea/.test(t))return "Wood";
+    if(/\bshell\b|abalone|mother-of-pearl/.test(t))return "Shell";
     if(/\bpaper\b|parchment|cardboard/.test(t))return "Ink";
-    return "";
-  };
+    return ""; };
   const t = " " + raw.toLowerCase() + " ";
   // technique-only strings name a process, not a material — drop them (e.g. "Carving").
   if(/^\s*(carv(ing|ed)|cast(ing)?|moulded|molded|modell?ed|incised|engraved|sculpted|relief|repouss[ée]|technique)\s*$/.test(t.trim()))return "";

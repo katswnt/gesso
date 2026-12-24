@@ -10,7 +10,8 @@ for (const a of ['Iran', 'Egypt, probably Akhmin', 'Bursa, Republic of Türkiye'
 for (const a of ['', 'Albrecht Dürer', 'Nasca artist', 'Berlin Painter', 'Paris Bordone', 'William Louis Sonntag, Sr.', 'Jean-Baptiste-Siméon Chardin',
   'Heinrich Strack and Friedrich Drake', 'Master of Frankfurt', 'The Berlin Painter', 'George Inness']) assert(!artistIsPlaceOrPeople(a), a);
 for (const a of ['Dutch 17th Century', 'Dogon blacksmith', 'Lower Niger Bronze Industry', 'The Cathedral of Monopoli', 'Imitator of Vincent van Gogh',
-  'Copy after Qiu Ying', 'Spurious signature of Yuan Qian', 'First generation after Nainsukh', 'Nasca artist']) assert(!isNamedArtist(a), a);
+  'Copy after Qiu Ying', 'Spurious signature of Yuan Qian', 'First generation after Nainsukh', 'Nasca artist',
+  'Style of Bihzad', 'Studio of Kano Takanobu', 'After Giambologna', 'Possibly Hans Holbein', 'Workshop of Lucas Cranach']) assert(!isNamedArtist(a), a);
 for (const a of ['Albrecht Dürer', 'Berlin Painter', 'Exekias']) assert(isNamedArtist(a), a);
 const pool = readGlobal('data/pool.js', 'ARTEFACTUM_POOL');
 const cultures = new Set(pool.filter(p => p.styleKind === 'culture' && p.style).map(p => p.style.toLowerCase()));
