@@ -144,4 +144,8 @@ none(visible.filter(p => /(catalog|record) (does not|doesn't) give us/i.test(JSO
 const lateKnown = new Set('Q465762 Q109344915 Q736832 Q105632698'.split(' ')); // copy, or life dates only roughly known
 none(visible.filter(p => p.died && p.cats?.includes('when') && p.y > p.died + 1 && !lateKnown.has(p.id.split(/[/:]/).pop())).map(p => `${name(p)}: ${p.y}, ${p.artist} died ${p.died}`), 'made after the artist died');
 
+// 21. A work that stands in a church is not listed under the museum that once owned some of its panels.
+const inPlace = { 'wikidata:Q734834': /Bavo/ }; // the Ghent Altarpiece is in the cathedral it was made for
+none(visible.filter(p => inPlace[p.id] && !inPlace[p.id].test(p.museum || '')).map(p => `${name(p)}: ${p.museum || 'blank'}`), 'the museum is not where the work stands');
+
 console.log(`ok, ${visible.length} works agree with their lessons, maps, dates and schedule`);
